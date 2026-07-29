@@ -1,34 +1,107 @@
 import Phaser from "phaser";
 
+import dishesUrl from "../assets/restaurant/dishes/IndonesianFood.png";
+import cookingOilUrl from "../assets/restaurant/ingredients/cooking_oil.png";
+import eggUrl from "../assets/restaurant/ingredients/egg.png";
+import saltUrl from "../assets/restaurant/ingredients/salt.png";
+
 const INGREDIENTS = [
-  { id: "rice", name: "Rice", color: 0xf4e7c5 },
-  { id: "egg", name: "Egg", color: 0xffd85a },
-  { id: "garlic", name: "Garlic", color: 0xe8d8b5 },
-  { id: "shallot", name: "Shallot", color: 0xb96b78 },
-  { id: "chilli", name: "Chilli", color: 0xd94b3d },
-  { id: "sweetSoy", name: "Sweet Soy", color: 0x4b2517 },
-  { id: "salt", name: "Salt", color: 0xffffff },
-  { id: "oil", name: "Cooking Oil", color: 0xe7b84b },
+  {
+    id: "rice",
+    name: "Rice",
+    required: true,
+    texture: "indonesianFood",
+    frame: 3,
+  },
+  {
+    id: "oil",
+    name: "Cooking Oil",
+    required: true,
+    texture: "cookingOil",
+  },
+  {
+    id: "egg",
+    name: "Egg",
+    required: false,
+    texture: "egg",
+  },
+  {
+    id: "garlic",
+    name: "Garlic",
+    required: false,
+    color: 0xe8d8b5,
+  },
+  {
+    id: "shallot",
+    name: "Shallot",
+    required: false,
+    color: 0xb96b78,
+  },
+  {
+    id: "chilli",
+    name: "Chilli",
+    required: false,
+    color: 0xd94b3d,
+  },
+  {
+    id: "sweetSoy",
+    name: "Sweet Soy",
+    required: false,
+    color: 0x4b2517,
+  },
+  {
+    id: "salt",
+    name: "Salt",
+    required: false,
+    texture: "salt",
+  },
 ];
 
-const MAX_UNIQUE_INGREDIENTS = 5;
-const MAX_TOTAL_UNITS = 8;
+const REQUIRED_INGREDIENTS = new Map([
+  ["rice", 1],
+  ["oil", 1],
+]);
+
+const MAX_OPTIONAL_INGREDIENTS = 5;
+const MAX_OPTIONAL_UNITS = 8;
+const MAX_UNITS_PER_INGREDIENT = 3;
+
+const COLORS = {
+  background: 0x2b1710,
+  requiredCard: 0x3f6b4f,
+  requiredBorder: 0x76b38a,
+  optionalCard: 0x6b4423,
+  optionalHover: 0x8b5a32,
+  cardBorder: 0x3a1e14,
+};
 
 export default class ExperimentScene extends Phaser.Scene {
   constructor() {
     super("ExperimentScene");
   }
 
+  preload() {
+    this.load.spritesheet("indonesianFood", dishesUrl, {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
+
+    this.load.image("cookingOil", cookingOilUrl);
+    this.load.image("egg", eggUrl);
+    this.load.image("salt", saltUrl);
+  }
+
   create() {
-    this.selectedIngredients = new Map();
+    this.selectedIngredients = new Map(REQUIRED_INGREDIENTS);
     this.ingredientCountTexts = new Map();
 
-    this.cameras.main.setBackgroundColor("#2b1710");
+    this.cameras.main.setBackgroundColor(COLORS.background);
 
     this.createTitle();
     this.createIngredientPanel();
     this.createExperimentTray();
     this.createNavigation();
+
     this.updateExperimentTray();
   }
 
@@ -56,55 +129,130 @@ export default class ExperimentScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     INGREDIENTS.forEach((ingredient, index) => {
-      const column = index % 2;
-      const row = Math.floor(index / 2);
-
-      const x = 130 + column * 200;
-      const y = 145 + row * 75;
-
-      const card = this.add
-        .rectangle(x, y, 175, 56, 0x6b4423)
-        .setStrokeStyle(3, 0x3a1e14)
-        .setInteractive({ useHandCursor: true });
-
-      this.add
-        .rectangle(x - 62, y, 27, 27, ingredient.color)
-        .setStrokeStyle(2, 0x3a1e14);
-
-      this.add
-        .text(x - 42, y, ingredient.name, {
-          fontFamily: "Arial",
-          fontSize: "16px",
-          fontStyle: "bold",
-          color: "#ffffff",
-        })
-        .setOrigin(0, 0.5);
-
-      const countText = this.add
-        .text(x + 70, y, "0", {
-          fontFamily: "Arial",
-          fontSize: "17px",
-          fontStyle: "bold",
-          color: "#ffe082",
-        })
-        .setOrigin(1, 0.5);
-
-      this.ingredientCountTexts.set(ingredient.id, countText);
-
-      card.on("pointerover", () => {
-        card.setFillStyle(0x8b5a32);
-      });
-
-      card.on("pointerout", () => {
-        card.setFillStyle(0x6b4423);
-      });
-
-      card.on("pointerdown", () => {
-        this.addIngredient(ingredient.id);
-      });
+      this.createIngredientCard(ingredient, index);
     });
   }
 
+  createIngredientCard(ingredient, index) {
+  const column = index % 2;
+  const row = Math.floor(index / 2);
+
+  const x = 130 + column * 200;
+  const y = 145 + row * 75;
+
+  const cardColor = ingredient.required
+    ? COLORS.requiredCard
+    : COLORS.optionalCard;
+
+  const borderColor = ingredient.required
+    ? COLORS.requiredBorder
+    : COLORS.cardBorder;
+
+  this.add
+    .rectangle(x, y, 175, 56, cardColor)
+    .setStrokeStyle(3, borderColor);
+
+  this.createIngredientIcon(ingredient, x - 62, y);
+
+  this.add
+    .text(
+      x - 42,
+      ingredient.required ? y : y - 11,
+      ingredient.name,
+      {
+        fontFamily: "Arial",
+        fontSize: ingredient.required ? "16px" : "15px",
+        fontStyle: "bold",
+        color: "#ffffff",
+      },
+    )
+    .setOrigin(0, 0.5);
+
+  const countText = this.add
+    .text(
+      ingredient.required ? x + 70 : x + 40,
+      ingredient.required ? y : y + 14,
+      "",
+      {
+        fontFamily: "Arial",
+        fontSize: "16px",
+        fontStyle: "bold",
+        color: "#ffe082",
+      },
+    )
+    .setOrigin(0.5);
+
+  this.ingredientCountTexts.set(ingredient.id, countText);
+
+  if (ingredient.required) {
+    return;
+  }
+
+  this.createQuantityButton(
+    x + 12,
+    y + 14,
+    "−",
+    () => {
+      this.changeIngredientAmount(ingredient.id, -1);
+    },
+  );
+
+  this.createQuantityButton(
+    x + 68,
+    y + 14,
+    "+",
+    () => {
+      this.changeIngredientAmount(ingredient.id, 1);
+    },
+  );
+}
+
+  createIngredientIcon(ingredient, x, y) {
+    if (!ingredient.texture) {
+      this.add
+        .rectangle(x, y, 27, 27, ingredient.color)
+        .setStrokeStyle(2, COLORS.cardBorder);
+
+      return;
+    }
+
+    const icon =
+      ingredient.frame === undefined
+        ? this.add.image(x, y, ingredient.texture)
+        : this.add.image(
+            x,
+            y,
+            ingredient.texture,
+            ingredient.frame,
+          );
+
+    icon.setScale(1.25);
+  }
+  createQuantityButton(x, y, label, onClick) {
+  const button = this.add
+    .rectangle(x, y, 24, 25, 0x9a6335)
+    .setStrokeStyle(2, COLORS.cardBorder)
+    .setInteractive({ useHandCursor: true });
+
+  this.add
+    .text(x, y - 1, label, {
+      fontFamily: "Arial",
+      fontSize: "19px",
+      fontStyle: "bold",
+      color: "#ffffff",
+    })
+    .setOrigin(0.5);
+
+  button.on("pointerover", () => {
+    button.setFillStyle(COLORS.optionalHover);
+  });
+
+  button.on("pointerout", () => {
+    button.setFillStyle(0x9a6335);
+  });
+
+  button.on("pointerdown", onClick);
+}
   createExperimentTray() {
     this.add
       .rectangle(700, 270, 400, 330, 0x4b3024)
@@ -149,9 +297,14 @@ export default class ExperimentScene extends Phaser.Scene {
   }
 
   createNavigation() {
-    const backButton = this.add
-      .rectangle(120, 495, 180, 50, 0x6b4423)
-      .setStrokeStyle(4, 0x3a1e14)
+    this.createBackButton();
+    this.createClearButton();
+  }
+
+  createBackButton() {
+    const button = this.add
+      .rectangle(120, 495, 180, 50, COLORS.optionalCard)
+      .setStrokeStyle(4, COLORS.cardBorder)
       .setInteractive({ useHandCursor: true });
 
     this.add
@@ -163,11 +316,21 @@ export default class ExperimentScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    backButton.on("pointerdown", () => {
-      this.scene.start("StallScene");
+    button.on("pointerover", () => {
+      button.setFillStyle(COLORS.optionalHover);
     });
 
-    const clearButton = this.add
+    button.on("pointerout", () => {
+      button.setFillStyle(COLORS.optionalCard);
+    });
+
+    button.on("pointerdown", () => {
+      this.scene.start("StallScene");
+    });
+  }
+
+  createClearButton() {
+    const button = this.add
       .rectangle(700, 485, 170, 48, 0x9b3f32)
       .setStrokeStyle(4, 0x5d2019)
       .setInteractive({ useHandCursor: true });
@@ -181,75 +344,157 @@ export default class ExperimentScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    clearButton.on("pointerdown", () => {
-      this.selectedIngredients.clear();
-      this.messageText.setText("");
-      this.updateExperimentTray();
+    button.on("pointerover", () => {
+      button.setFillStyle(0xb94d3d);
+    });
+
+    button.on("pointerout", () => {
+      button.setFillStyle(0x9b3f32);
+    });
+
+    button.on("pointerdown", () => {
+      this.resetExperimentTray();
     });
   }
 
-  addIngredient(ingredientId) {
-    const currentAmount =
-      this.selectedIngredients.get(ingredientId) ?? 0;
+  changeIngredientAmount(ingredientId, change) {
+  const ingredient = INGREDIENTS.find(
+    (item) => item.id === ingredientId,
+  );
 
-    const totalUnits = [...this.selectedIngredients.values()].reduce(
-      (total, amount) => total + amount,
-      0,
+  if (!ingredient || ingredient.required || change === 0) {
+    return;
+  }
+
+  const currentAmount =
+    this.selectedIngredients.get(ingredientId) ?? 0;
+
+  if (change < 0) {
+    if (currentAmount === 0) {
+      return;
+    }
+
+    const nextAmount = currentAmount - 1;
+
+    if (nextAmount === 0) {
+      this.selectedIngredients.delete(ingredientId);
+    } else {
+      this.selectedIngredients.set(
+        ingredientId,
+        nextAmount,
+      );
+    }
+
+    this.messageText.setText("");
+    this.updateExperimentTray();
+    return;
+  }
+
+  const { uniqueCount, totalUnits } =
+    this.getOptionalSelectionStats();
+
+  if (
+    currentAmount === 0 &&
+    uniqueCount >= MAX_OPTIONAL_INGREDIENTS
+  ) {
+    this.messageText.setText(
+      "Maximum 5 experimental ingredients.",
     );
+    return;
+  }
 
-    const isNewIngredient = currentAmount === 0;
+  if (totalUnits >= MAX_OPTIONAL_UNITS) {
+    this.messageText.setText(
+      "The experiment tray is full.",
+    );
+    return;
+  }
 
-    if (
-      isNewIngredient &&
-      this.selectedIngredients.size >= MAX_UNIQUE_INGREDIENTS
-    ) {
-      this.messageText.setText("Maximum 5 different ingredients.");
-      return;
-    }
+  if (currentAmount >= MAX_UNITS_PER_INGREDIENT) {
+    this.messageText.setText(
+      "Maximum 3 portions of one ingredient.",
+    );
+    return;
+  }
 
-    if (totalUnits >= MAX_TOTAL_UNITS) {
-      this.messageText.setText("The tray is full.");
-      return;
-    }
+  this.selectedIngredients.set(
+    ingredientId,
+    currentAmount + 1,
+  );
 
-    this.selectedIngredients.set(ingredientId, currentAmount + 1);
+  this.messageText.setText("");
+  this.updateExperimentTray();
+}
+
+  resetExperimentTray() {
+    this.selectedIngredients = new Map(REQUIRED_INGREDIENTS);
     this.messageText.setText("");
     this.updateExperimentTray();
   }
 
+  getOptionalSelectionStats() {
+    const optionalEntries = [
+      ...this.selectedIngredients.entries(),
+    ].filter(([id]) => !REQUIRED_INGREDIENTS.has(id));
+
+    const totalUnits = optionalEntries.reduce(
+      (total, [, amount]) => total + amount,
+      0,
+    );
+
+    return {
+      uniqueCount: optionalEntries.length,
+      totalUnits,
+    };
+  }
+
   updateExperimentTray() {
+    this.updateIngredientCounts();
+    this.updateTrayList();
+    this.updateLimitText();
+  }
+
+  updateIngredientCounts() {
     INGREDIENTS.forEach((ingredient) => {
       const amount =
         this.selectedIngredients.get(ingredient.id) ?? 0;
 
+      const displayValue = ingredient.required
+        ? "BASE"
+        : `${amount}`;
+
       this.ingredientCountTexts
         .get(ingredient.id)
-        ?.setText(`${amount}`);
+        ?.setText(displayValue);
     });
+  }
 
+  updateTrayList() {
     const selectedRows = INGREDIENTS
       .filter((ingredient) =>
         this.selectedIngredients.has(ingredient.id),
       )
       .map((ingredient) => {
-        const amount = this.selectedIngredients.get(ingredient.id);
-        return `${ingredient.name}  × ${amount}`;
+        const amount =
+          this.selectedIngredients.get(ingredient.id);
+
+        const label = ingredient.required
+          ? `${ingredient.name}  × ${amount}  (required)`
+          : `${ingredient.name}  × ${amount}`;
+
+        return label;
       });
 
-    this.trayText.setText(
-      selectedRows.length > 0
-        ? selectedRows.join("\n")
-        : "Select ingredients from the left.",
-    );
+    this.trayText.setText(selectedRows.join("\n"));
+  }
 
-    const totalUnits = [...this.selectedIngredients.values()].reduce(
-      (total, amount) => total + amount,
-      0,
-    );
+  updateLimitText() {
+    const { uniqueCount, totalUnits } =
+      this.getOptionalSelectionStats();
 
     this.limitText.setText(
-      `${this.selectedIngredients.size}/${MAX_UNIQUE_INGREDIENTS} ingredients\n` +
-        `${totalUnits}/${MAX_TOTAL_UNITS} total portions`,
+      `${uniqueCount}/${MAX_OPTIONAL_INGREDIENTS} experiment ingredients\n` +
+        `${totalUnits}/${MAX_OPTIONAL_UNITS} optional portions`,
     );
   }
 }
