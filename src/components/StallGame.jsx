@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import Phaser from "phaser";
 import StallScene from "../game/StallScene";
+import ExperimentScene from "../game/ExperimentScene";
 
 export default function StallGame() {
   const gameContainer = useRef(null);
@@ -19,7 +20,7 @@ export default function StallGame() {
       backgroundColor: "#4b3024",
       pixelArt: true,
       roundPixels: true,
-      scene: StallScene,
+      scene: [StallScene, ExperimentScene],
       scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,

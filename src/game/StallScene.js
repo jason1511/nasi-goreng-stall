@@ -36,6 +36,7 @@ create() {
   this.createIngredients();
   this.createCookingControls();
   this.createCustomerSystem();
+  this.createExperimentButton();
 }
 createEnvironment() {
   this.add
@@ -372,6 +373,35 @@ tryServeCustomer() {
     this.time.delayedCall(Phaser.Math.Between(2000, 4000), () => {
       this.spawnCustomer();
     });
+  });
+}
+createExperimentButton() {
+  const button = this.add
+    .rectangle(120, 475, 190, 55, 0x3f7d5a)
+    .setStrokeStyle(4, 0x20452f)
+    .setInteractive({ useHandCursor: true })
+    .setDepth(20);
+
+  this.add
+    .text(120, 475, "EXPERIMENT", {
+      fontFamily: "Arial",
+      fontSize: "20px",
+      fontStyle: "bold",
+      color: "#ffffff",
+    })
+    .setOrigin(0.5)
+    .setDepth(21);
+
+  button.on("pointerover", () => {
+    button.setFillStyle(0x55a273);
+  });
+
+  button.on("pointerout", () => {
+    button.setFillStyle(0x3f7d5a);
+  });
+
+  button.on("pointerdown", () => {
+    this.scene.start("ExperimentScene");
   });
 }
 }
