@@ -370,7 +370,8 @@ tryServeCustomer() {
     this.orderPanel.setVisible(false);
     this.orderText.setVisible(false);
 
-    this.time.delayedCall(Phaser.Math.Between(2000, 4000), () => {
+    // Longer gaps give players time to stock a serving before the next order.
+    this.time.delayedCall(Phaser.Math.Between(2000, 6000), () => {
       this.spawnCustomer();
     });
   });
