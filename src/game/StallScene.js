@@ -1,8 +1,8 @@
 import Phaser from "phaser";
-import chefSheetUrl from "../assets/restaurant/spritesheets/ChefSheet.png";
-import tileSheetUrl from "../assets/restaurant/spritesheets/Tiles.png";
-import chefToolsUrl from "../assets/restaurant/spritesheets/ChefTools.png";
-import vegetablesUrl from "../assets/restaurant/spritesheets/Vegetables.png";
+import chefSheetUrl from "../assets/restaurant/Spritesheets/ChefSheet.png";
+import tileSheetUrl from "../assets/restaurant/Spritesheets/Tiles.png";
+import chefToolsUrl from "../assets/restaurant/Spritesheets/ChefTools.png";
+import vegetablesUrl from "../assets/restaurant/Spritesheets/Vegetables.png";
 
 export default class StallScene extends Phaser.Scene {
   constructor() {
