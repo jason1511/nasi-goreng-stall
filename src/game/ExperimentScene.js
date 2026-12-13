@@ -385,7 +385,8 @@ export default class ExperimentScene extends Phaser.Scene {
     );
 
     button.on("pointerdown", () => {
-      this.scene.start("StallScene");
+      this.scene.wake("StallScene");
+      this.scene.stop();
     });
   }
 

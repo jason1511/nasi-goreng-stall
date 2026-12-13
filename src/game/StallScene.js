@@ -401,7 +401,8 @@ createExperimentButton() {
   });
 
   button.on("pointerdown", () => {
-    this.scene.start("ExperimentScene");
+    this.scene.launch("ExperimentScene");
+    this.scene.sleep();
   });
 }
 }
